@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retro Pixel Mini</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b0e17;color:#e3f2ff;font-family:monospace;display:grid;place-items:center}
+  canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#0a0c18;border:2px solid #1e2340;border-radius:6px}
+  .hint{font-size:12px;color:#8aa3c7;margin-top:6px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+  <canvas id="c" width="256" height="144" aria-label="Retro Pixel Mini"></canvas>
+  <div class="hint">Tap / Space / ↑ to jump · R restart</div>
+</main>
+<script>
+const cv = document.getElementById('c'), cx = cv.getContext('2d'); cx.imageSmoothingEnabled = false;
+const W=cv.width,H=cv.height, GY=118; 
+let run=true, over=false, t=0, score=0, best=0;
+const P={x:28,y:GY-12,w:12,h:12,vy:0,g:0.52,ong:true};
+let obs=[], timer=0;
+function R(){obs=[];t=0;score=0;over=false;P.y=GY-P.h;P.vy=0;P.ong=true;run=true;}
+function J(){if(P.ong&&!over){P.vy=-7.8;P.ong=false;}}
+addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();J();} if(e.key.toLowerCase()==='r')R();});
+cv.addEventListener('pointerdown',()=>J());
+function rect(x,y,w,h,c){cx.fillStyle=c;cx.fillRect(x|0,y|0,w|0,h|0);}
+function txt(s,x,y){cx.fillStyle='#e3f2ff';cx.font='bold 8px monospace';cx.fillText(s,x|0,y|0);}
+function loop(){
+  requestAnimationFrame(loop);
+  rect(0,0,W,H,'#0a0c18');
+  for(let i=0;i<24;i++){rect((i*12-t*0.3+W*10)%W, 10+(i*7)%60, 1,1, '#9ad1ff');}
+  rect(0,GY,W,1,'#1b2244'); rect(0,GY+1,W,H-GY-1,'#0f1224');
+  if(run&&!over){
+    t++; P.vy+=P.g; P.y+=P.vy; if(P.y+P.h>=GY){P.y=GY-P.h;P.vy=0;P.ong=true;}
+    timer--; if(timer<=0){
+      const sp=2+Math.min(4,score/120), w=[8,10,12][(Math.random()*3|0)], h=[10,14,18][(Math.random()*3|0)];
+      obs.push({x:W+6,y:GY-h,w,h,sp}); timer=50+Math.random()*40|0;
+    }
+    for(const o of obs){o.x-=o.sp; rect(o.x,o.y,o.w,o.h,'#ffb86b');}
+    while(obs.length && obs[0].x+obs[0].w<-4) obs.shift();
+    for(const o of obs){ if(P.x<P.x+P.w && P.x+P.w>o.x && P.y<P.y+P.h && P.y+P.h>o.y && P.x<o.x+o.w){ over=true; run=false; best=Math.max(best,score|0);} }
+    score+=0.3+Math.min(1.7,t/2000);
+  } else { for(const o of obs){rect(o.x,o.y,o.w,o.h,'#ffb86b');} }
+  rect(P.x,P.y,P.w,P.h,'#36c5f0'); rect(P.x+2,P.y+2,P.w-4,P.h-4,'#00e8a7');
+  txt('SCORE '+String(score|0).padStart(4,'0'),6,6); txt('BEST '+String(best).padStart(4,'0'),6,16);
+  if(over){ rect(60,40,136,50,'rgba(0,0,0,.6)'); txt('GAME OVER',92,52); txt('Press R to restart',74,66); }
+}
+loop();
+</script>
+</body>
+</html>
